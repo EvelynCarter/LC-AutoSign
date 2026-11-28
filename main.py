@@ -55,10 +55,10 @@ def send_msg_by_server(send_key, title, content):
         response.raise_for_status()
         return response.json()
     except RequestException as e:
-        print(f"❌ 推送请求异常: {str(e)}")
+        print(f"❌ 推送请求异常: {type(e).__name__}")
         return None
     except Exception as e:
-        print(f"❌ 推送未知异常: {str(e)}")
+        print(f"❌ 推送未知异常: {type(e).__name__}")
         return None
 
 
@@ -126,19 +126,19 @@ def sign_in(access_token, retries=3, backoff=10):
                 return None
 
         except RequestException as e:
-            print(f"⚠️ [账号{mask_account(access_token)}] 第{attempt}次请求失败: {str(e)}")
+            print(f"⚠️ 第{attempt}次请求失败: {str(e)}")
             if attempt < retries:
                 wait = backoff * attempt
                 print(f"⏳ {wait} 秒后重试...")
                 time.sleep(wait)
             else:
-                print(f"❌ [账号{mask_account(access_token)}] 已重试 {retries} 次，放弃")
+                print(f"❌ 已重试 {retries} 次，放弃")
                 return None
         except KeyError as e:
-            print(f"❌ [账号{mask_account(access_token)}] 数据解析失败: 缺少键 {str(e)}")
+            print(f"❌ 数据解析失败: 缺少键 {str(e)}")
             return None
         except Exception as e:
-            print(f"❌ [账号{mask_account(access_token)}] 未知错误: {str(e)}")
+            print(f"❌ 未知错误: {str(e)}")
             return None
 
 
@@ -175,8 +175,8 @@ def main():
     # 顺序执行签到任务
     group_results = {}
 
-    for send_key, tokens in task_groups.items():
-        print(f"\n🚀 开始处理 SendKey: {send_key[:5]}... 的 {len(tokens)} 个账号")
+    for group_number, (send_key, tokens) in enumerate(task_groups.items(), start=1):
+        print(f"\n🚀 开始处理第 {group_number} 个通知组，共 {len(tokens)} 个账号")
         results = []
 
         for i, token in enumerate(tokens):
@@ -199,10 +199,10 @@ def main():
     print("\n📬 开始检查是否需要发送通知...")
     notification_sent = False
 
-    for send_key, results in group_results.items():
+    for group_number, (send_key, results) in enumerate(group_results.items(), start=1):
         if results:
             content = "\n\n".join(results)
-            print(f"📤 检测到有金豆获取，准备发送通知给 SendKey: {send_key[:5]}...")
+            print(f"📤 检测到有金豆获取，准备发送通知给第 {group_number} 个通知组")
 
             response = send_msg_by_server(send_key, "嘉立创签到汇总", content)
 
@@ -213,7 +213,7 @@ def main():
                 error_msg = response.get('message') if response else '网络异常或推送服务无响应'
                 print(f"❌ 通知发送失败！错误: {error_msg}")
         else:
-            print(f"⏭️ SendKey: {send_key[:5]}... 组内无金豆获取，跳过通知")
+            print(f"⏭️ 第 {group_number} 个通知组无金豆获取，跳过通知")
 
     if not notification_sent:
         print("ℹ️ 所有账号均未获取到金豆，无通知发送")
